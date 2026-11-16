@@ -211,13 +211,13 @@ export interface CvDocument {
 
 // ---------- helpers ----------
 
+/** Filtra por `ids` pero conserva el orden del perfil, que es el que muestra la UI. */
 function refs<T extends { id: string }>(
   ids: string[],
   items: T[],
 ): T[] {
-  return ids
-    .map((id) => items.find((i) => i.id === id))
-    .filter((i): i is T => Boolean(i));
+  const selected = new Set(ids);
+  return items.filter((item) => selected.has(item.id));
 }
 
 function resolveSkills(ids: string[], profile: Profile): ResolvedSkillRef[] {

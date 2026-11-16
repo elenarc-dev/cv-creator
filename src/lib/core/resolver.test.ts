@@ -94,6 +94,23 @@ describe("resolver", () => {
     expect(exp.items).toHaveLength(1);
   });
 
+  it("respeta el orden del perfil, no el de la selección", () => {
+    const profile = sampleProfile();
+    const other = createProject();
+    other.id = "proj-2";
+    other.name = "App";
+    profile.projects.push(other);
+    const version = createCvVersion();
+    version.selection.projectIds = ["proj-2", "proj-1"];
+
+    const doc = resolveCv(profile, version);
+    const projects = doc.sections.find((s) => s.id === "projects")!;
+    expect(projects.items.map((i) => (i.kind === "project" ? i.value.id : ""))).toEqual([
+      "proj-1",
+      "proj-2",
+    ]);
+  });
+
   it("excluye secciones invisibles y las ordena", () => {
     const profile = sampleProfile();
     const version = createCvVersion();

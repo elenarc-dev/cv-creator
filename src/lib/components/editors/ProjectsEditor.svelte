@@ -45,7 +45,7 @@
               /\
             </button>{/if}
 
-          {#if idx != profile.projects.length}
+          {#if idx < profile.projects.length - 1}
             <button
               class="primary"
               onclick={() => workspace.reorderProject(idx, false)}

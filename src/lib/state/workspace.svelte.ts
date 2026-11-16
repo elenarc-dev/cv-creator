@@ -160,13 +160,12 @@ class WorkspaceStore {
     this.commit();
   }
   reorderProject(idx: number, top: boolean) {
-    let aux = [...this.profile.projects]
-    if (top) {
-      [aux[idx - 1], aux[idx]] = [aux[idx], aux[idx - 1]]
-    } else {
-      [aux[idx + 1], aux[idx]] = [aux[idx], aux[idx + 1]]
-    }
-    this.profile.projects = aux
+    const aux = [...this.profile.projects];
+    const swap = top ? idx - 1 : idx + 1;
+    if (swap < 0 || swap >= aux.length) return;
+    [aux[idx], aux[swap]] = [aux[swap], aux[idx]];
+    this.profile.projects = aux;
+    this.commit();
   }
   addEducation() {
     const e = createEducation();
