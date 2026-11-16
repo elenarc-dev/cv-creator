@@ -1,5 +1,6 @@
 import { matchOffer } from "../core/matcher";
 import { selectAll } from "../core/selection";
+import { sortByName } from "../core/sort";
 import {
   createAchievement,
   createCertification,
@@ -51,6 +52,9 @@ class WorkspaceStore {
 
   /** Registra el estado actual en el historial y programa el autosave. */
   commit(): void {
+    // shortcut: solo se ordena la lista del perfil; el orden de skills de cada
+    // versión (preview/export) sigue siendo el de selección.
+    this.profile.skills = sortByName(this.profile.skills);
     this.history.push(JSON.stringify(this.profile));
     this.refreshFlags();
     this.scheduleSave();
@@ -81,6 +85,7 @@ class WorkspaceStore {
     } catch {
       this.profile = createProfile();
     }
+    this.profile.skills = sortByName(this.profile.skills);
     this.activeVersionId = this.profile.versions[0]?.id ?? "";
     this.history = createHistory(JSON.stringify(this.profile));
     this.refreshFlags();
