@@ -270,3 +270,27 @@ button.danger {
   gap: 6px;
   margin-bottom: 6px;
 }
+
+/* ---------- impresión ---------- */
+
+/* El exportador a PDF monta el documento del CV en el documento principal y lo
+   muestra solo mientras se imprime (ver src/lib/export/pdf.ts). */
+.cv-print-host {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    height: auto;
+    background: #fff;
+  }
+
+  .cv-printing .app {
+    display: none;
+  }
+
+  .cv-printing .cv-print-host {
+    display: block;
+  }
+}

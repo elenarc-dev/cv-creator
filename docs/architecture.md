@@ -31,6 +31,14 @@ certificaciones) reescribe los campos antiguos al leer sin subir `SCHEMA_VERSION
 El PDF se genera imprimiendo el mismo HTML (print CSS `@page A4`). Encapsulado en
 `PdfExporter` para poder sustituirlo (p.ej. headless Chrome) sin tocar el resto.
 
+La impresión se hace en el **documento principal**, nunca en un iframe: al imprimir
+un iframe Chromium ignora su `@page` (tamaño de papel y márgenes) y lo fragmenta como
+un bloque cerrado, así que las páginas de 297 mm de las plantillas se partían en dos
+páginas físicas. `printCv` monta el documento del CV en un contenedor
+`.cv-print-host` (oculto en pantalla, visible solo al imprimir) y oculta la interfaz
+de la app con `body.cv-printing` mientras dura la impresión. El export HTML usa el
+mismo `renderDocument`, así que lo impreso sigue siendo idéntico al HTML exportado.
+
 ### ADR-6: Plantillas como código, separadas de los datos
 Cada plantilla es un módulo con `css()` y `body()` registrado por `id`. El layout vive
 en código; los datos solo guardan el `templateId` y las opciones configurables.

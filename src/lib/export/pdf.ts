@@ -2,6 +2,9 @@ import type { CvDocument } from "../core/resolver";
 import { renderDocument } from "../render/render";
 import type { Template, TemplateOptions } from "../templates/types";
 
+const HOST_CLASS = "cv-print-host";
+const STYLE_ATTR = "data-cv-print-style";
+
 /** Imprime el mismo documento que se muestra en la vista Svelte. */
 export function printCv(
   bodyHtml: string,
@@ -9,30 +12,37 @@ export function printCv(
   template: Template,
   options?: Partial<TemplateOptions>,
 ): void {
-  const { standalone } = renderDocument(bodyHtml, doc, template, options);
-  printHtml(standalone);
+  const { styleCss } = renderDocument(bodyHtml, doc, template, options);
+  printInCurrentDocument(bodyHtml, styleCss);
 }
 
-function printHtml(html: string): void {
-  const iframe = document.createElement("iframe");
-  iframe.setAttribute("aria-hidden", "true");
-  iframe.style.position = "fixed";
-  iframe.style.left = "0";
-  iframe.style.top = "0";
-  iframe.style.width = "100vw";
-  iframe.style.height = "100vh";
-  iframe.style.border = "0";
-  iframe.style.opacity = "0";
-  iframe.style.pointerEvents = "none";
+/**
+ * Imprime en el documento principal, no en un iframe.
+ *
+ * Al imprimir desde el iframe Chromium ignora su `@page` (tamaño de papel y
+ * márgenes) y lo fragmenta como un bloque cerrado: las páginas de 210x297 mm de
+ * las plantillas se partían en dos páginas físicas con un trozo suelto.
+ */
+function printInCurrentDocument(bodyHtml: string, styleCss: string): void {
+  removePrintNodes();
 
-  iframe.onload = () => {
-    const win = iframe.contentWindow;
-    if (!win) return;
-    win.focus();
-    win.addEventListener("afterprint", () => iframe.remove(), { once: true });
-    win.print();
-  };
+  const style = document.createElement("style");
+  style.setAttribute(STYLE_ATTR, "");
+  style.textContent = styleCss;
 
-  iframe.srcdoc = html;
-  document.body.appendChild(iframe);
+  const host = document.createElement("div");
+  host.className = HOST_CLASS;
+  host.innerHTML = bodyHtml;
+
+  document.body.classList.add("cv-printing");
+  document.body.append(style, host);
+  window.addEventListener("afterprint", removePrintNodes, { once: true });
+  window.print();
+}
+
+/** Quita el documento de impresión; se llama al terminar de imprimir. */
+function removePrintNodes(): void {
+  document.body.classList.remove("cv-printing");
+  const nodes = document.querySelectorAll(`.${HOST_CLASS}, [${STYLE_ATTR}]`);
+  for (const node of nodes) node.remove();
 }
