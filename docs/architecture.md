@@ -23,6 +23,12 @@ que lo que se ve es lo que se exporta.
 Un archivo `workspace.json` en el directorio de datos de la app, con escritura atómica
 (temp + rename) y backups versionados con rotación. JSON es además el formato de
 intercambio/backup principal.
+Junto a él se escribe `workspace.safe.json`: el mismo perfil sin `personal.photo`
+(el data-URL base64 de la foto, cientos de KB) para que herramientas, scripts y
+agentes puedan leer el workspace sin arrastrar la imagen. Se genera en cada guardado
+y al restaurar un backup (`safe_workspace_json()` en `src-tauri/src/storage.rs`); la
+visibilidad de foto por versión (`versions[*].personal.photo`) es un booleano y se
+conserva.
 Los renombrados de campo compatibles se normalizan en la importación, no en el modelo:
 `migrateLegacyFields()` en `src/lib/import/json.ts` (caso `document` → `image` en
 certificaciones) reescribe los campos antiguos al leer sin subir `SCHEMA_VERSION`.

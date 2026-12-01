@@ -6,6 +6,9 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 
 const WORKSPACE_FILE: &str = "workspace.json";
+/// Copia del workspace sin `personal.photo` (base64 de la foto), pensada para
+/// herramientas y agentes que necesitan leer el perfil sin arrastrar la imagen.
+const SAFE_WORKSPACE_FILE: &str = "workspace.safe.json";
 const BACKUP_DIR: &str = "backups";
 const MAX_BACKUPS: usize = 20;
 
@@ -29,6 +32,31 @@ fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
 
 fn workspace_path(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(data_dir(app)?.join(WORKSPACE_FILE))
+}
+
+fn safe_workspace_path(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(data_dir(app)?.join(SAFE_WORKSPACE_FILE))
+}
+
+/// Escribe la copia auxiliar sin foto. Es best-effort: un fallo aquí no debe
+/// marcar como fallido el guardado del workspace principal, que ya está escrito.
+fn write_safe_workspace(app: &AppHandle, safe: &str) {
+    if let Err(e) = safe_workspace_path(app).and_then(|p| atomic_write(&p, safe)) {
+        eprintln!("no se pudo escribir {SAFE_WORKSPACE_FILE}: {e}");
+    }
+}
+
+/// Devuelve el JSON del workspace sin `personal.photo`. Se elimina la clave (es
+/// opcional en el esquema) en lugar de vaciarla, para que el resultado sea un
+/// perfil válido y pequeño. `versions[*].personal.photo` es un booleano de
+/// visibilidad y se conserva.
+fn safe_workspace_json(json: &str) -> Result<String, String> {
+    let mut value: serde_json::Value =
+        serde_json::from_str(json).map_err(|e| format!("JSON inválido: {e}"))?;
+    if let Some(personal) = value.get_mut("personal").and_then(|p| p.as_object_mut()) {
+        personal.remove("photo");
+    }
+    serde_json::to_string(&value).map_err(|e| e.to_string())
 }
 
 fn backups_dir(app: &AppHandle) -> Result<PathBuf, String> {
@@ -69,10 +97,11 @@ pub fn load_workspace(app: AppHandle) -> Result<Option<String>, String> {
 
 #[tauri::command]
 pub fn save_workspace(app: AppHandle, json: String) -> Result<(), String> {
-    // Validar antes de escribir para no corromper el workspace.
-    serde_json::from_str::<serde_json::Value>(&json).map_err(|e| format!("JSON inválido: {e}"))?;
-    let path = workspace_path(&app)?;
-    atomic_write(&path, &json)
+    // Validar y derivar la copia sin foto antes de escribir nada.
+    let safe = safe_workspace_json(&json)?;
+    atomic_write(&workspace_path(&app)?, &json)?;
+    write_safe_workspace(&app, &safe);
+    Ok(())
 }
 
 #[tauri::command]
@@ -127,9 +156,9 @@ pub fn restore_backup(app: AppHandle, filename: String) -> Result<String, String
         .to_string();
     let src = backups_dir(&app)?.join(&name);
     let content = fs::read_to_string(&src).map_err(|e| e.to_string())?;
-    serde_json::from_str::<serde_json::Value>(&content)
-        .map_err(|e| format!("JSON inválido: {e}"))?;
+    let safe = safe_workspace_json(&content)?;
     atomic_write(&workspace_path(&app)?, &content)?;
+    write_safe_workspace(&app, &safe);
     Ok(content)
 }
 
@@ -207,6 +236,35 @@ mod tests {
         atomic_write(&file, "{\"v\":2}").unwrap();
         assert_eq!(fs::read_to_string(&file).unwrap(), "{\"v\":2}");
         fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn safe_workspace_json_quita_solo_la_foto() {
+        let json = r#"{
+            "personal": {"firstName": {"es": "Elena"}, "photo": "data:image/png;base64,AAAA"},
+            "versions": [{"personal": {"photo": true}}]
+        }"#;
+        let safe = safe_workspace_json(json).unwrap();
+        let value: serde_json::Value = serde_json::from_str(&safe).unwrap();
+        assert!(value["personal"].get("photo").is_none());
+        assert_eq!(value["personal"]["firstName"]["es"], "Elena");
+        // La visibilidad de la foto en las versiones es un booleano: se conserva.
+        assert_eq!(
+            value["versions"][0]["personal"]["photo"],
+            serde_json::json!(true)
+        );
+    }
+
+    #[test]
+    fn safe_workspace_json_sin_foto_sigue_siendo_valido() {
+        let safe = safe_workspace_json(r#"{"personal":{},"versions":[]}"#).unwrap();
+        let value: serde_json::Value = serde_json::from_str(&safe).unwrap();
+        assert_eq!(value["personal"], serde_json::json!({}));
+    }
+
+    #[test]
+    fn safe_workspace_json_rechaza_json_invalido() {
+        assert!(safe_workspace_json("{no es json").is_err());
     }
 
     #[test]

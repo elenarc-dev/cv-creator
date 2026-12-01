@@ -30,6 +30,7 @@ description: >
 | Contenido | Ruta |
 | --- | --- |
 | Perfil activo | `<app data>/workspace.json` — Linux: `~/.local/share/com.elenarc.cv-creator/`, Windows: `%APPDATA%\com.elenarc.cv-creator\` |
+| Perfil sin foto | `<app data>/workspace.safe.json` — misma carpeta; se regenera en cada guardado (y al restaurar backup) sin `personal.photo` |
 | Backups (máx. 20) | `<app data>/backups/backup-<ms>.json` |
 
 ## Reglas de oro
