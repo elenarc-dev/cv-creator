@@ -18,7 +18,7 @@ export const elenaPdf: Template = {
     accent: "#087fa9",
     fontFamily: '"Outfit", Arial, sans-serif',
     baseFontSize: "9.5pt",
-    pageSize: "A4 portrait",
+    pageSize: "A4",
     margin: "0",
   },
   css,

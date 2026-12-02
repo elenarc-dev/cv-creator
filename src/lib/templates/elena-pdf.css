@@ -363,13 +363,29 @@
 }
 
 @media print {
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   .cv-document--elena {
-    background: #fff;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   .elena-page {
-    margin: 0;
+    width: 210mm;
+    height: 296mm; /* Prueba con 1 mm de tolerancia */
+    margin: 0 !important;
     box-shadow: none;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .elena-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
   }
 }
 
