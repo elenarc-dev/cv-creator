@@ -11,6 +11,14 @@
   const skillOptions = $derived(
     profile.skills.map((s) => ({ id: s.id, label: s.name })),
   );
+  let collapsed = $state(new Set<string>());
+
+  function toggleCollapsed(id: string) {
+    if (collapsed.has(id)) collapsed.delete(id);
+    else collapsed.add(id);
+    collapsed = new Set(collapsed);
+  }
+
   const achievementOptions = $derived(
     profile.achievements.map((a) => ({
       id: a.id,
@@ -36,7 +44,16 @@
     <section class="card">
       <header class="card-head">
         <strong>{project.name || "—"}</strong>
-        <div>
+        <div class="card-actions">
+          <button
+            type="button"
+            class="skill-toggle"
+            aria-expanded={!collapsed.has(project.id)}
+            aria-controls={`project-details-${project.id}`}
+            onclick={() => toggleCollapsed(project.id)}
+          >
+            {collapsed.has(project.id) ? t("editor.expand") : t("editor.collapse")}
+          </button>
           {#if idx > 0}
             <button
               class="primary"
@@ -52,15 +69,18 @@
             >
               \/
             </button>{/if}
+          <button
+            type="button"
+            class="danger"
+            onclick={() => workspace.removeProject(project.id)}
+          >
+            {t("editor.remove")}
+          </button>
         </div>
-        <button
-          type="button"
-          class="danger"
-          onclick={() => workspace.removeProject(project.id)}
-        >
-          {t("editor.remove")}
-        </button>
       </header>
+
+      {#if !collapsed.has(project.id)}
+      <div id={`project-details-${project.id}`}>
 
       <div class="field">
         <span class="lfield-label">{t("fields.name")}</span>
@@ -144,6 +164,8 @@
         options={achievementOptions}
         selected={project.achievementIds}
       />
+      </div>
+      {/if}
     </section>
   {/each}
 </div>

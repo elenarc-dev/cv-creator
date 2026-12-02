@@ -1,5 +1,5 @@
 ---
-name: Editar y crear CVs
+name: editar-crear-cv
 description: >
   Crear, editar, importar y validar CVs y perfiles en la app cv-creator: el modelo
   Profile, el workspace.json de la app, versiones de CV, plantillas y contenido
